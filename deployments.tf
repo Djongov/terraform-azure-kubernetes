@@ -1,8 +1,10 @@
 
-resource "kubernetes_deployment" "apps" {
+resource "kubernetes_deployment_v1" "apps" {
   for_each = {
     for app in local.apps_flat : "${app.namespace}-${app.app_name}" => app
   }
+
+  depends_on = [kubernetes_namespace_v1.apps]
 
   metadata {
     name      = each.value.app_name
@@ -29,11 +31,11 @@ resource "kubernetes_deployment" "apps" {
       }
 
       spec {
-        # Add a toleration to allow this pod to be scheduled on the dedicated node pool.
+        # Add a toleration to allow this pod to be scheduled on the namespace's dedicated node pool.
         toleration {
-          key      = "app"
+          key      = "namespace"
           operator = "Equal"
-          value    = each.value.app_name
+          value    = each.value.namespace
           effect   = "NoSchedule"
         }
         # --------------------
@@ -48,9 +50,21 @@ resource "kubernetes_deployment" "apps" {
               volume_attributes = {
                 secretProviderClass = "${each.value.namespace}-${each.value.app_name}-spc"
               }
-              # node_publish_secret_ref {
-              #   name = "${each.value.namespace}-${each.value.app_name}-spc-node-publish-secret"
-              # }
+            }
+          }
+        }
+
+        dynamic "volume" {
+          for_each = each.value.secrets != null ? [each.value.secrets] : []
+          content {
+            name = "app-secrets"
+
+            csi {
+              driver    = "secrets-store.csi.k8s.io"
+              read_only = true
+              volume_attributes = {
+                secretProviderClass = "${each.value.namespace}-${each.value.app_name}-secrets-spc"
+              }
             }
           }
         }
@@ -63,12 +77,34 @@ resource "kubernetes_deployment" "apps" {
             container_port = each.value.deployment.container_port
           }
 
+          dynamic "resources" {
+            for_each = lookup(each.value.deployment, "resources", null) != null ? [each.value.deployment.resources] : []
+            content {
+              requests = lookup(resources.value, "requests", null)
+              limits   = lookup(resources.value, "limits", null)
+            }
+          }
+
           dynamic "env" {
-            for_each = lookup(each.value.deployment, "env", {})
+            for_each = coalesce(each.value.deployment.env, {})
 
             content {
               name  = env.key
               value = env.value
+            }
+          }
+
+          # Inject secrets from Key Vault as env vars
+          dynamic "env" {
+            for_each = each.value.secrets != null ? each.value.secrets.key_vault_secrets : []
+            content {
+              name = env.value.env_var_name
+              value_from {
+                secret_key_ref {
+                  name = each.value.secrets.secret_name
+                  key  = env.value.env_var_name
+                }
+              }
             }
           }
 
@@ -77,6 +113,15 @@ resource "kubernetes_deployment" "apps" {
             content {
               name       = "tls-secret"
               mount_path = "/mnt/secrets/tls"
+              read_only  = true
+            }
+          }
+
+          dynamic "volume_mount" {
+            for_each = each.value.secrets != null ? [each.value.secrets] : []
+            content {
+              name       = "app-secrets"
+              mount_path = "/mnt/secrets/app"
               read_only  = true
             }
           }

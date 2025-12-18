@@ -65,23 +65,47 @@ variable "k8s_cluster" {
     workload_identity_enabled    = optional(bool) # default is false
     tags                         = optional(map(string))
     namespaces = optional(map(object({
+      node_pool = object({
+        node_count           = number
+        vm_size              = string
+        min_count            = optional(number)
+        max_count            = optional(number)
+        auto_scaling_enabled = optional(bool)
+      })
       apps = map(object({
         repository = string
-        node = object({
-          node_count           = number
-          vm_size              = string
-          min_count            = optional(number)
-          max_count            = optional(number)
-          auto_scaling_enabled = optional(bool)
-        })
         tls = optional(object({
           certificate_name = optional(string)
           secret_name      = optional(string)
+        }))
+        secrets = optional(object({
+          secret_name = string
+          key_vault_secrets = list(object({
+            key_vault_secret_name = string
+            env_var_name          = string
+          }))
         }))
         deployment = object({
           container_port = number
           env            = optional(map(string))
           replicas       = optional(number)
+          autoscaling = optional(object({
+            enabled                           = bool
+            min_replicas                      = number
+            max_replicas                      = number
+            target_cpu_utilization_percent    = optional(number)
+            target_memory_utilization_percent = optional(number)
+          }))
+          resources = optional(object({
+            requests = optional(object({
+              cpu    = optional(string)
+              memory = optional(string)
+            }))
+            limits = optional(object({
+              cpu    = optional(string)
+              memory = optional(string)
+            }))
+          }))
         })
         service = object({
           type = string

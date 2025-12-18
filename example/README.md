@@ -2,6 +2,11 @@
 
 cd to this directory. Examine the main.tf and dev.tfvars files. They are providing an example to directly deploy resources defined by this module.
 
+## Prerequisits
+
+- Have a Key Vault ready
+- Have a ACR (Azure Container Registry) ready
+
 ## Version
 
 Terraform 10.0.5
@@ -26,44 +31,44 @@ export ARM_TENANT_ID = ""
 
 ## Terraform testing example
 
-```hcl
+```bash
 terraform init
 ```
 
-```hcl
+```bash
 terraform plan -var-file dev.tfvars -out dev.plan
 ```
 
-```hcl
+```bash
 terraform apply "dev.plan"
 ```
 
-```hcl
+```bash
 terraform destroy -var-file dev.tfvars
 ```
 
 ## Real life scenario
 
-```hcl
+```bash
 terraform init
 ```
 
-```hcl
+```bash
 terraform workspace new dev
 ```
 
-```hcl
+```bash
 terraform workspace select dev
 ```
 
-```hcl
+```bash
 terraform plan -out dev.plan -var-file dev.tfvars
 ```
 
-```hcl
+```bash
 terraform apply "dev.plan"
 ```
 
-```hcl
+```bash
 terraform destroy -var-file dev.tfvars
 ```

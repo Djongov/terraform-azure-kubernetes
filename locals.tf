@@ -131,23 +131,51 @@ locals {
   # We can use this to get the location abbreviation from the location name, use it to name resources
   location_abbreviation = lookup(local.location_abbreviations, var.location, "")
 
+  # Flatten namespace node pools
+  namespace_node_pools = {
+    for ns_name, ns_obj in var.k8s_cluster.namespaces != null ? var.k8s_cluster.namespaces : {} :
+    ns_name => ns_obj.node_pool
+  }
+
   apps_flat = flatten([
-    for ns_name, ns_obj in var.k8s_cluster.namespaces != {} ? var.k8s_cluster.namespaces : {} : [
+    for ns_name, ns_obj in var.k8s_cluster.namespaces != null ? var.k8s_cluster.namespaces : {} : [
       for app_name, app in ns_obj.apps : {
         namespace  = ns_name
         app_name   = app_name
         repository = app.repository
-        node       = app.node
         deployment = app.deployment
         service    = app.service
         ingress    = lookup(app, "ingress", null)
-        tls        = try(app.tls, null) # add this to have TLS info
+        tls        = try(app.tls, null)
+        secrets    = try(app.secrets, null)
       }
     ]
   ])
 
+  # Apps with Key Vault secrets
+  apps_with_secrets = {
+    for ns_name, ns in var.k8s_cluster.namespaces != null ? var.k8s_cluster.namespaces : {} :
+    ns_name => {
+      for app_name, app in ns.apps :
+      app_name => app.secrets
+      if try(app.secrets, null) != null
+    }
+  }
+
+  flat_apps_secrets = merge([
+    for ns_name, apps in local.apps_with_secrets : {
+      for app_name, secrets in apps :
+      "${ns_name}-${app_name}" => {
+        namespace         = ns_name
+        app_name          = app_name
+        secret_name       = secrets.secret_name
+        key_vault_secrets = secrets.key_vault_secrets
+      }
+    }
+  ]...)
+
   apps_with_tls = {
-    for ns_name, ns in var.k8s_cluster.namespaces :
+    for ns_name, ns in var.k8s_cluster.namespaces != null ? var.k8s_cluster.namespaces : {} :
     ns_name => {
       for app_name, app in ns.apps :
       app_name => try(app.tls, null)
@@ -168,10 +196,11 @@ locals {
   ]...)
 
   apps_with_ingress = {
-    for ns_name, ns in var.k8s_cluster.namespaces :
+    for ns_name, ns in var.k8s_cluster.namespaces != null ? var.k8s_cluster.namespaces : {} :
     ns_name => {
       for app_name, app in ns.apps :
-      app_name => app if contains(keys(app), "ingress") && app.ingress.host != ""
+      app_name => app
+      if try(app.ingress.host, "") != ""
     }
   }
 

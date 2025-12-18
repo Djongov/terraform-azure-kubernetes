@@ -73,7 +73,7 @@ resource "azurerm_kubernetes_cluster" "this" {
 #   depends_on = [azurerm_kubernetes_cluster.this]
 # }
 
-resource "kubernetes_namespace" "apps" {
+resource "kubernetes_namespace_v1" "apps" {
   for_each = var.k8s_cluster.namespaces != null ? var.k8s_cluster.namespaces : {}
 
   metadata {

@@ -6,6 +6,17 @@ This is the template for creating terraform Azure modules. If you want to create
 
 Terraform 1.10.5+
 
+## Connect to k8s
+
+```bash
+name=""
+rg=""
+```
+
+```bash
+az aks get-credentials -n $name -g $rg
+```
+
 ## Providers
 
 AzureRM 4.14.0+

@@ -1,7 +1,9 @@
-resource "kubernetes_service" "apps" {
+resource "kubernetes_service_v1" "apps" {
   for_each = {
     for app in local.apps_flat : "${app.namespace}-${app.app_name}" => app
   }
+
+  depends_on = [kubernetes_namespace_v1.apps]
 
   metadata {
     name      = each.value.app_name
