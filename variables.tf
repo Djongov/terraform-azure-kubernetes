@@ -112,8 +112,9 @@ variable "k8s_cluster" {
           port = number
         })
         ingress = optional(object({
-          host = string
-          path = string
+          host        = string
+          path        = string
+          annotations = optional(map(string))
         }))
       }))
     })))

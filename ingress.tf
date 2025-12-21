@@ -4,10 +4,15 @@ resource "kubernetes_manifest" "app_ingress" {
   manifest = {
     apiVersion = "networking.k8s.io/v1"
     kind       = "Ingress"
-    metadata = {
-      name      = "${each.key}-ingress"
-      namespace = each.value.namespace
-    }
+    metadata = merge(
+      {
+        name      = "${each.key}-ingress"
+        namespace = each.value.namespace
+      },
+      length(each.value.annotations) > 0 ? {
+        annotations = each.value.annotations
+      } : {}
+    )
     spec = merge(
       {
         ingressClassName = "webapprouting.kubernetes.azure.com"

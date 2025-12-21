@@ -216,6 +216,7 @@ locals {
           service_name = app_name
           service_port = app.service.port
           tls_secret   = try(app.tls.secret_name, null)
+          annotations  = try(app.ingress.annotations, {})
         }
       }
     ]...
