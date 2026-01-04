@@ -55,23 +55,24 @@ variable "acr_id" {
 variable "k8s_cluster" {
   description = "AKS configuration including app deployments"
   type = object({
-    network_plugin               = string           # "azure, kubenet, or none"
-    network_policy               = string           # "calico, azure, or none"
-    default_node_pool_node_count = optional(number) # default is 1
-    default_node_pool_vm_size    = optional(string) # default is "Standard_B4ms"
-    key_vault_id                 = string
-    ingress                      = string         # "nginx" or "agic" or "addon"
-    oidc_issuer_enabled          = optional(bool) # default is false
-    workload_identity_enabled    = optional(bool) # default is false
-    tags                         = optional(map(string))
+    network_plugin                   = string           # "azure, kubenet, or none"
+    network_policy                   = string           # "calico, azure, or none"
+    default_node_pool_node_count     = optional(number) # default is 1
+    default_node_pool_vm_size        = optional(string) # default is "Standard_B4ms"
+    system_node_pool_for_apps_only   = optional(bool)   # default is false, if true only system components can run on system pool
+    key_vault_id                     = string
+    ingress                          = string         # "nginx" or "agic" or "addon"
+    oidc_issuer_enabled              = optional(bool) # default is false
+    workload_identity_enabled        = optional(bool) # default is false
+    tags                             = optional(map(string))
     namespaces = optional(map(object({
-      node_pool = object({
+      node_pool = optional(object({
         node_count           = number
         vm_size              = string
         min_count            = optional(number)
         max_count            = optional(number)
         auto_scaling_enabled = optional(bool)
-      })
+      }))
       apps = map(object({
         repository = string
         tls = optional(object({

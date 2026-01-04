@@ -31,12 +31,16 @@ resource "kubernetes_deployment_v1" "apps" {
       }
 
       spec {
-        # Add a toleration to allow this pod to be scheduled on the namespace's dedicated node pool.
-        toleration {
-          key      = "namespace"
-          operator = "Equal"
-          value    = each.value.namespace
-          effect   = "NoSchedule"
+        # Add a toleration to allow this pod to be scheduled on the namespace's dedicated node pool
+        # Only add this if the namespace has a dedicated node pool defined
+        dynamic "toleration" {
+          for_each = contains(keys(local.namespace_node_pools), each.value.namespace) ? [1] : []
+          content {
+            key      = "namespace"
+            operator = "Equal"
+            value    = each.value.namespace
+            effect   = "NoSchedule"
+          }
         }
         # --------------------
         dynamic "volume" {

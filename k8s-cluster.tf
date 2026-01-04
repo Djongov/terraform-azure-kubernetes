@@ -15,7 +15,6 @@ resource "azurerm_kubernetes_cluster" "this" {
     vm_size                     = var.k8s_cluster.default_node_pool_vm_size != null ? var.k8s_cluster.default_node_pool_vm_size : "Standard_B4ms"
     vnet_subnet_id              = var.vnet_subnet_id != null ? var.vnet_subnet_id : azurerm_subnet.this[0].id
     temporary_name_for_rotation = "systemtemp"
-
     upgrade_settings {
       drain_timeout_in_minutes      = 0
       max_surge                     = "10%"

@@ -18,7 +18,8 @@ resource "azurerm_kubernetes_cluster_node_pool" "this" {
     node_soak_duration_in_minutes = 0
   }
 
-  # Taint the node pool so only pods from this namespace can run here.
+  # Taint the node pool so only pods from this namespace can run here
+  # This ensures workload isolation per namespace
   node_taints = [
     "namespace=${each.key}:NoSchedule"
   ]

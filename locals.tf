@@ -131,10 +131,11 @@ locals {
   # We can use this to get the location abbreviation from the location name, use it to name resources
   location_abbreviation = lookup(local.location_abbreviations, var.location, "")
 
-  # Flatten namespace node pools
+  # Flatten namespace node pools - only create if node_pool is defined
   namespace_node_pools = {
     for ns_name, ns_obj in var.k8s_cluster.namespaces != null ? var.k8s_cluster.namespaces : {} :
     ns_name => ns_obj.node_pool
+    if ns_obj.node_pool != null
   }
 
   apps_flat = flatten([

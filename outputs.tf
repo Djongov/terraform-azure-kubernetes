@@ -20,8 +20,9 @@ output "apps_summary" {
     for key, app in local.flat_apps_ingress : key => {
       app_name       = app.app_name
       namespace      = app.namespace
-      vm_size        = local.namespace_node_pools[app.namespace].vm_size
-      node_count     = local.namespace_node_pools[app.namespace].node_count
+      node_pool      = contains(keys(local.namespace_node_pools), app.namespace) ? "dedicated" : "system"
+      vm_size        = contains(keys(local.namespace_node_pools), app.namespace) ? local.namespace_node_pools[app.namespace].vm_size : var.k8s_cluster.default_node_pool_vm_size
+      node_count     = contains(keys(local.namespace_node_pools), app.namespace) ? local.namespace_node_pools[app.namespace].node_count : var.k8s_cluster.default_node_pool_node_count
       container_port = local.apps_flat[index([for a in local.apps_flat : "${a.namespace}-${a.app_name}"], key)].deployment.container_port
       service_port   = app.service_port
       hostname       = app.host
